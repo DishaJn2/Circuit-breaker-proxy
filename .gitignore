@@ -34,3 +34,6 @@ Thumbs.db
 .idea/
 .vscode/
 
+#Context files
+PROJECT_CONTEXT.md
+INSTRUCTIONS.md
