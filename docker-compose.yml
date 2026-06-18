@@ -1,1 +1,82 @@
-# Phase 2 — implemented later.
+services:
+  proxy:
+    build: ./proxy
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/circuit_breaker
+      SERVICES_CONFIG_PATH: /app/config/services.yaml
+      PROXY_PORT: "8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - circuit-breaker-network
+
+  payments-service:
+    build: ./fake-backends
+    environment:
+      BACKEND_PORT: "8000"
+      SERVICE_NAME: payments-service
+    ports:
+      - "8001:8000"
+    networks:
+      - circuit-breaker-network
+
+  inventory-service:
+    build: ./fake-backends
+    environment:
+      BACKEND_PORT: "8000"
+      SERVICE_NAME: inventory-service
+    ports:
+      - "8002:8000"
+    networks:
+      - circuit-breaker-network
+
+  shipping-service:
+    build: ./fake-backends
+    environment:
+      BACKEND_PORT: "8000"
+      SERVICE_NAME: shipping-service
+    ports:
+      - "8003:8000"
+    networks:
+      - circuit-breaker-network
+
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    networks:
+      - circuit-breaker-network
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: circuit_breaker
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d circuit_breaker"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    networks:
+      - circuit-breaker-network
+
+  dashboard:
+    build: ./dashboard
+    ports:
+      - "3000:80"
+    networks:
+      - circuit-breaker-network
+
+networks:
+  circuit-breaker-network:
+    driver: bridge

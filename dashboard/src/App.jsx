@@ -1,2 +1,3 @@
-// Phase 2 — implemented later.
-
+export default function App() {
+  return <h1>Circuit Breaker Dashboard</h1>;
+}
